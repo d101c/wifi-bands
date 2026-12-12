@@ -14,5 +14,5 @@
   "settings-schema": "org.gnome.shell.extensions.wifi-bands",
   "gettext-domain": "wifi-bands",
   "url": "https://github.com/d101c/wifi-bands",
-  "version-name": "0.1"
+  "version-name": "0.2"
 }

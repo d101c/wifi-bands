@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2
 
 - Closing the session no longer leaves "already disposed" errors in the GNOME
   Shell log: the extension stops as soon as its Band entry is destroyed.
