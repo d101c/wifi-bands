@@ -4,6 +4,9 @@
 
 - Closing the session no longer leaves "already disposed" errors in the GNOME
   Shell log: the extension stops as soon as its Band entry is destroyed.
+- A NetworkManager call that still finishes after the extension was disabled
+  is ignored, even when it succeeded (remark from the extensions.gnome.org
+  review of 0.1).
 
 ## 0.1
 

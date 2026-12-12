@@ -23,6 +23,7 @@ export class Wifi {
     constructor(onChange) {
         this._onChange = onChange;
         this._cancellable = new Gio.Cancellable();
+        this._destroyed = false;
         this._client = null;
         this._device = null;
         this._single = true;
@@ -35,13 +36,18 @@ export class Wifi {
 
     start(ready) {
         NM.Client.new_async(this._cancellable, (_source, result) => {
+            let client;
             try {
-                this._client = NM.Client.new_finish(result);
+                client = NM.Client.new_finish(result);
             } catch (e) {
                 if (!isCancelled(e))
                     console.error('wifi-bands', e);
                 return;
             }
+            // A cancelled call can still finish with success.
+            if (this._destroyed)
+                return;
+            this._client = client;
             this._clientIds = [
                 this._client.connect('device-added', () => this._pickDevice()),
                 this._client.connect('device-removed', () => this._pickDevice()),
@@ -51,12 +57,15 @@ export class Wifi {
         });
     }
 
-    // Pending callbacks are cancelled and never called.
+    // Pending calls are cancelled; one that still finishes, even with
+    // success, finds _destroyed set and does nothing.
     destroy() {
+        this._destroyed = true;
         this._cancellable.cancel();
         this._leaveDevice();
         // GObject's own: NM.Device has a disconnect() of another kind.
-        this._clientIds.forEach(id => GObject.signal_handler_disconnect(this._client, id));
+        if (this._client)
+            this._clientIds.forEach(id => GObject.signal_handler_disconnect(this._client, id));
         this._clientIds = [];
         this._client = null;
     }
@@ -165,6 +174,8 @@ export class Wifi {
                 this._failed(e, done);
                 return;
             }
+            if (this._destroyed)
+                return;
             this._client.activate_connection_async(connection, this._device, null,
                 this._cancellable, (client, res) => {
                     try {
@@ -173,13 +184,14 @@ export class Wifi {
                         this._failed(e, done);
                         return;
                     }
-                    done(true);
+                    if (!this._destroyed)
+                        done(true);
                 });
         });
     }
 
     _failed(error, done) {
-        if (isCancelled(error))
+        if (this._destroyed || isCancelled(error))
             return;
         console.error('wifi-bands', error);
         done(false);
